@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>警情要素统计 · 选类型即出表</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%230e2a45'/%3E%3Cg fill='none' stroke='%23e9eef4' stroke-width='1.5'%3E%3Crect x='4.5' y='5.5' width='15' height='13'/%3E%3Cpath d='M4.5 9.5h15M4.5 14h15M9.5 9.5V18.5M14.5 9.5V18.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#16202b; --muted:#5f6f7e; --line:#d7dee6; --navy:#0e2a45; --navy2:#17456f;
+  --gold:#b9974f; --bg:#edf1f5; --card:#fff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font:14px/1.6 "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+  color:var(--ink);background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+}
+/* ---------- 顶栏 ---------- */
+.bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:12px 20px;background:var(--navy);color:#fff;
+  border-bottom:3px solid var(--gold);
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand svg{flex:0 0 auto;opacity:.92}
+.brand h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.5px}
+.brand p{margin:1px 0 0;font-size:12px;color:#b9c9d8}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{font:inherit;cursor:pointer;border-radius:3px;transition:background .15s,border-color .15s}
+.acts button{padding:7px 14px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eaf1f7}
+.acts button:hover{background:rgba(255,255,255,.12)}
+.acts .primary{background:#fff;color:var(--navy);border-color:#fff;font-weight:600}
+.acts .primary:hover{background:#f2f6fa}
+
+/* ---------- 类型切换 ---------- */
+.tabs{
+  display:flex;gap:8px;padding:12px 20px 0;flex-wrap:wrap;
+  max-width:1360px;margin:0 auto;
+}
+.tab{
+  padding:8px 16px;border:1px solid var(--line);background:#fff;color:#33465a;
+  font-weight:500;position:relative;
+}
+.tab:hover{border-color:var(--navy2);color:var(--navy)}
+.tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.tab .dot{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--gold);margin-left:7px;vertical-align:middle;opacity:0;
+}
+.tab.has .dot{opacity:1}
+
+/* ---------- 主体 ---------- */
+.wrap{
+  display:grid;grid-template-columns:minmax(380px,440px) minmax(0,1fr);
+  gap:16px;padding:12px 20px 24px;max-width:1360px;margin:0 auto;
+  align-items:start;
+}
+.wrap>*{min-width:0}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.phead{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 14px;border-bottom:1px solid var(--line);background:#f7f9fb;
+}
+.phead .t{font-weight:600;font-size:14px}
+.phead .cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.phead .cnt b{color:var(--navy);font-weight:600}
+
+.fields{padding:12px 14px 18px;display:grid;grid-template-columns:1fr;gap:10px}
+.fi.wide{grid-column:1/-1}
+.fl{
+  display:flex;align-items:center;gap:8px;
+  font-size:12.5px;color:#3d5163;margin-bottom:4px;
+}
+.fl .n{color:var(--muted);font-size:11.5px}
+.fi input,.fi textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:3px;
+  font:inherit;font-size:14px;color:var(--ink);background:#fcfdfe;
+  outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.fi textarea{resize:vertical;line-height:1.55;min-height:58px}
+.fi input:focus,.fi textarea:focus{
+  border-color:var(--navy2);box-shadow:0 0 0 3px rgba(23,69,111,.10);background:#fff;
+}
+.fi input::placeholder,.fi textarea::placeholder{color:#a7b4c1;font-size:12.5px}
+.mini{
+  margin-left:auto;padding:2px 9px;font-size:12px;border:1px solid var(--line);
+  background:#fff;color:var(--navy2);
+}
+.mini:hover{border-color:var(--navy2);background:#f3f7fb}
+
+/* ---------- 预览 ---------- */
+.preview{min-width:0}
+@media (min-width:1081px){
+  .preview{position:sticky;top:12px}
+}
+.pvh{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:12px;color:var(--muted);padding:0 2px 8px;
+}
+.paperwrap{background:#dfe5ec;border:1px solid var(--line);border-radius:5px;padding:14px}
+.paper{
+  background:#fff;width:100%;aspect-ratio:297/210;
+  padding:3.2% 3.6%;box-shadow:0 1px 3px rgba(15,40,64,.14);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.ptitle{
+  font-family:"方正小标宋_GBK","FZXiaoBiaoSong-B05S","SimSun",serif;
+  font-size:1.62vw;line-height:1.3;text-align:center;margin:0 0 1.2% 0;
+  color:#000;letter-spacing:.03em;
+}
+table.rep{
+  width:100%;border-collapse:collapse;table-layout:fixed;
+  font-size:.82vw;line-height:1.45;color:#000;
+  font-family:"SimSun","宋体",serif;
+}
+table.rep td{
+  border:1px solid #000;padding:.5% .6%;vertical-align:middle;
+  text-align:center;word-break:break-word;white-space:pre-wrap;
+  height:2.4em;
+}
+table.rep td.v{text-align:justify;text-align-last:left}
+table.rep td.empty::after{content:"";display:inline-block}
+.tip{font-size:12px;color:var(--muted);margin:10px 2px 0}
+
+/* ---------- 移动端 ---------- */
+@media (max-width:1080px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  .ptitle{font-size:2.3vw}
+  table.rep{font-size:1.35vw}
+}
+@media (max-width:640px){
+  .bar{padding:10px 14px;flex-wrap:wrap}
+  .acts{width:100%;justify-content:flex-start}
+  .acts button{flex:1 1 auto;padding:9px 10px}
+  .tabs{padding:10px 14px 0}
+  .wrap{padding:10px 14px 22px}
+  .paperwrap{padding:8px;overflow-x:auto}
+  .paper{min-width:560px}
+  .ptitle{font-size:16px}
+  table.rep{font-size:10px}
+}
+
+/* ---------- 打印：只出表 ---------- */
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body{background:#fff}
+  .bar,.tabs,.panel,.pvh,.tip{display:none!important}
+  .wrap{display:block;padding:0;max-width:none}
+  .paperwrap{padding:0;border:0;background:#fff}
+  .paper{
+    width:297mm;height:210mm;aspect-ratio:auto;box-shadow:none;
+    padding:7mm 10mm;overflow:visible;
+  }
+  .ptitle{font-size:22pt;margin-bottom:4mm}
+  table.rep{font-size:10.5pt}
+  table.rep td{height:auto;min-height:9mm;padding:1.5mm 1.9mm}
+}
+
+/* 三号字表格（建筑物火灾，对应模板 16pt 正文） */
+@media print{ table.rep.sz3{font-size:16pt} }
+
+#toast{
+  position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);
+  background:rgba(14,42,69,.94);color:#fff;font-size:13px;
+  padding:9px 18px;border-radius:3px;opacity:0;pointer-events:none;
+  transition:opacity .2s,transform .2s;z-index:99;max-width:80vw;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e9eef4" stroke-width="1.6" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="1.5"/>
+      <path d="M3 9h18M3 14h18M9 9v11M15 9v11"/>
+    </svg>
+    <div>
+      <h1>警情要素统计</h1>
+      <p>选类型、填要素，导出 Word 直接上报</p>
+    </div>
+  </div>
+  <div class="acts">
+    <button id="btnClear" type="button">清空本表</button>
+    <button id="btnCopy" type="button">复制表格</button>
+    <button id="btnPrint" type="button">打印</button>
+    <button id="btnExport" class="primary" type="button">导出 Word</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist"></nav>
+
+<main class="wrap">
+  <section class="panel">
+    <div class="phead">
+      <span class="t"><span id="typeName">火灾</span> · 要素填写</span>
+      <span class="cnt" id="cnt"></span>
+    </div>
+    <div class="fields" id="fields"></div>
+  </section>
+
+  <section class="preview">
+    <div class="pvh">
+      <span>预览 · 与导出 Word 完全一致（A4 横向）</span>
+    </div>
+    <div class="paperwrap"><div class="paper" id="paper"></div></div>
+    <p class="tip">导出的 .docx 为 A4 横向单页，版式与支队模板一致，可直接上报或再编辑。</p>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* 警情要素统计 核心：类型定义 → 表格模型 → docx 字节。Node 与浏览器共用同一份。 */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.CaseReport = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // A4 横向内容宽度：16838 - 567*2 = 15704，模板表格实际 15674
+  var CW = 15674;
+
+  var FIRE_COLS = [1902, 2780, 1740, 4830, 1820, 2602];
+  var HILL_COLS = [1910, 2496, 339, 1545, 933, 2817, 990, 1827, 17, 2800];
+  var TRAFFIC_COLS = [2465, 2790, 1500, 4275, 4644];
+  var TANKER_COLS = [1910, 2835, 1545, 9384];
+  var RESCUE_COLS = [2465, 2790, 1500, 4275, 4644];
+
+  var NOW = { btn: 'now', ph: '2026年12月4日10时30分' };
+  // 默认版式：五号字（10.5pt）宋体值、黑体标签，行高 510
+  var DEFAULT_FONT = { label: '黑体', labelSz: 21, value: '宋体', valueSz: 21, rowH: 510 };
+  function f(k, extra) {
+    var o = { k: k };
+    if (extra) for (var p in extra) o[p] = extra[p];
+    return o;
+  }
+
+  var TYPES = [
+    {
+      id: 'fire', name: '建筑物火灾', docTitle: '建筑物火灾要素统计表', fileBase: '建筑物火灾要素统计表',
+      cols: FIRE_COLS,
+      font: { label: '黑体', labelSz: 32, value: '仿宋_GB2312', valueSz: 32, rowH: 419 },
+      rows: [
+        [{ t: '伤亡情况' }, f('cas', { ph: '无人员伤亡' }), { t: '水源情况' }, f('water', { ph: '现场**公里有水库/河流/鱼塘等' }), { t: '供水联系人' }, f('waterContact', { ph: '**（电话）' })],
+        [{ t: '建筑信息' }, f('building', { span: 5, long: 1, ph: '共*层。一层为*****结构（**厂房/市场等），二、三层为*****结构（**厂房/市场等）' })],
+        [{ t: '建筑面积' }, f('buildingArea', { span: 5, long: 1, ph: '单层建筑面积约**平方米；总建筑面积约**平方米' })],
+        [{ t: '作战部署' }, f('deploy', { span: 5, long: 1, ph: '**面部署*辆水罐、**辆高喷、**个水枪阵地；**面**辆水罐、**辆高喷、**个水枪阵地、**个水炮阵地、布设钩机。' })],
+        [{ t: '燃烧物质' }, f('burning', { span: 5, long: 1, ph: '**楼**（车间/办公室等）着火，主要燃烧***，过火面积约***㎡' })],
+        [{ t: '过火面积' }, f('burnedArea', { span: 5, long: 1, ph: '过火面积约***㎡' })],
+        [{ t: '毗邻情况' }, f('around', { span: 5, long: 1, ph: '东南面：*****        东北面：*****\n西南面：*****        西北面：*****' })],
+        [{ t: '处置情况\n（时间节点）' }, f('handle', { span: 5, long: 1, ph: '**时**分首战力量到场，**时**分控制火势；**时**分扑灭火势。' })],
+        [{ t: '联动情况' }, f('joint', { span: 5, long: 1, ph: '政府相关部门及*台钩机到场协助' })],
+        [{ t: '气象情况' }, f('weather', { span: 5, ph: '阴，东南风2级' })]
+      ]
+    },
+    {
+      id: 'hill', name: '山火', docTitle: '火灾要素统计表（山火）', fileBase: '火灾要素统计表（山火）',
+      cols: HILL_COLS,
+      rows: [
+        [{ t: '伤亡情况' }, f('cas', { span: 2, ph: '无人员伤亡' }), { t: '水源情况' }, f('water', { span: 3, ph: '山脚有水库' }), { t: '供水联系人' }, f('waterContact', { span: 2, ph: '张三（138xxxxxxxx）' })],
+        [{ t: '火场经纬度' }, f('lng', { span: 3, ph: '东经112°28′，北纬23°03′' }), { t: '火线长度', span: 3 }, f('fireline', { span: 3, ph: '约1.5公里' })],
+        [{ t: '现场指挥员' }, f('commander', { span: 9, ph: '支队：XXX；大队：XXX' })],
+        [{ t: '其他参战力量情况（支队）' }, f('others', { span: 9, long: 1, ph: '市森林消防大队50人、XX县森林消防队伍30人、镇应急队伍40人' })],
+        [{ t: '周边情况' }, f('around', { span: 9, long: 1, ph: '火场周边500米有民房10栋、加油站1座，已开设隔离带' })],
+        [{ t: '力量部署' }, f('deploy', { span: 9, long: 1, ph: '北线2辆水罐车供水，南线1辆水罐车保护民房，东线开设隔离带' })],
+        [{ t: '消防力量主要任务' }, f('task', { span: 9, long: 1, ph: '主要负责在山下供水，同时对周边草地、树木进行冷却保护，防止火势蔓延' })],
+        [{ t: '处置情况' }, f('handle', { span: 9, long: 1, ph: '10时45分首战力量到场，12时控制火势，14时扑灭明火，15时清理完毕' })],
+        [{ t: '现场气象' }, f('weather', { ph: '阴，东南风2级' }), { t: '直升机出动情况', span: 3 }, f('heli', { ph: '2架' }), { t: '火场植被', span: 2 }, f('plant', { span: 2, ph: '松树、桉树混交林' })]
+      ]
+    },
+    {
+      id: 'traffic', name: '交通事故', docTitle: '交通事故要素统计表', fileBase: '交通事故要素统计表',
+      cols: TRAFFIC_COLS,
+      rows: [
+        [{ t: '被困、伤亡情况' }, f('cas', { span: 4, long: 1, ph: '被困2人（已全部救出），无人员死亡' })],
+        [{ t: '车辆类型' }, f('vtype', { span: 2, ph: '小型轿车 / 重型半挂车' }), { t: '车牌及核载人数' }, f('plate', { ph: '粤HXXXXX，核载5人' })],
+        [{ t: '现场情况' }, f('scene', { span: 4, long: 1, ph: '是否涉及“两客一危”，是否着火；危化品车辆注明公司名称、起运地目的地、车辆受损部位（漏油/冒烟）；是否多车相撞，属“一起”还是“多起”；是否封路或交通管制' })],
+        [{ t: '处置情况' }, f('handle', { span: 4, long: 1, ph: '10时45分首战力量到场，10时55分救出被困人员' })],
+        [{ t: '联动情况' }, f('joint', { span: 4, long: 1, ph: '公安、交通、医疗等部门到场协助' })],
+        [{ t: '气象情况' }, f('weather', { span: 4, ph: '阴，东南风2级' })]
+      ]
+    },
+    {
+      id: 'tanker', name: '槽罐车类型', docTitle: '槽罐车类型警情要素统计表', fileBase: '槽罐车类型警情要素统计表',
+      cols: TANKER_COLS,
+      rows: [
+        [{ t: '伤亡情况' }, f('cas', { span: 3, ph: '无人员伤亡' })],
+        [{ t: '现场指挥' }, f('commander', { span: 3, ph: 'XXX 大队长 138xxxxxxxx' })],
+        [{ t: '作业安排' }, f('plan', { span: 3, long: 1, ph: '消防力量经与现场应急、环保部门研判，采取自然排空、稀释掩埋的方式处置' })],
+        [{ t: '现场情况' }, f('scene', { span: 3, long: 1, ph: '一辆危化品槽车侧翻至公路外。罐顶阀门位置有1处20cm的泄漏口。车牌号：豫RXXXXX，总质量25吨，准拖车总质量40吨' })],
+        [{ t: '危化品情况' }, f('chem', { span: 3, long: 1, ph: '甲缩醛，约33吨。理化性质：无色澄清易挥发可燃液体，自燃点237.2℃，轻微毒性' })],
+        [{ t: '联动情况' }, f('joint', { span: 3, long: 1, ph: '应急、环保、公安、交通等部门到场协助' })]
+      ]
+    },
+    {
+      id: 'rescue', name: '抢险救援', docTitle: '抢险救援警情要素表', fileBase: '抢险救援警情要素表',
+      cols: RESCUE_COLS,
+      rows: [
+        [{ t: '被困、伤亡情况' }, f('cas', { span: 4, long: 1, ph: '被困2人（已全部救出），1人受轻伤，无人员死亡' })],
+        [{ t: '事故类型' }, f('kind', { span: 2, long: 1, ph: '建（构）筑物坍塌 / 水域 / 井下（管道） / 有限空间 / 电梯困人 / 高空坠落 / 山岳 / 地质灾害 / 机械夹困' }), { t: '被困人数及位置' }, f('pos', { ph: '2人，3楼东侧坍塌区，埋压深度约1.5米' })],
+        [{ t: '现场情况' }, f('scene', { span: 4, long: 1, ph: '是否涉及建（构）筑物坍塌、水域、井下（管道）、有限空间、电梯困人、高空坠落、山岳、地质灾害、机械夹困等类型；涉事建（构）筑物结构、层数、面积及坍塌、变形、坠落范围；被困人员数量、位置及埋压（坠落）深度；现场是否存在二次坍塌、漏电、燃气泄漏、有毒有害气体、缺氧、积水及水流湍急等危险因素；作业面是否受限；已采取破拆、顶撑、生命探测、绳索（舟艇）等救援措施情况；周边警戒疏散及道路封控情况' })],
+        [{ t: '处置情况' }, f('handle', { span: 4, long: 1, ph: '**时**分首战力量到场，**时**分救出第**名被困人员，**时**分救出全部被困人员，**时**分移交**部门并清理现场' })],
+        [{ t: '联动情况' }, f('joint', { span: 4, long: 1, ph: '公安、应急管理、住房城乡建设、卫生健康、供电、燃气、供水、水利等部门及属地政府到场协助' })],
+        [{ t: '气象情况' }, f('weather', { span: 4, ph: '阴，东南风2级' })]
+      ]
+    }
+  ];
+
+  var BY_ID = {};
+  TYPES.forEach(function (t) { BY_ID[t.id] = t; });
+
+  function getType(id) { return BY_ID[id] || BY_ID.fire; }
+
+  // 表单字段：按表格行顺序展开，标签取左侧文字
+  function fieldsOf(id) {
+    var t = getType(id), out = [], seen = {};
+    t.rows.forEach(function (row, ri) {
+      var label = '';
+      row.forEach(function (c) {
+        if (c.t) { label = c.t; return; }
+        if (seen[c.k]) return;
+        seen[c.k] = 1;
+        out.push({ k: c.k, label: String(label || c.k).replace(/\n/g, ''), ph: c.ph || '', long: !!c.long, btn: c.btn || '', row: ri });
+      });
+    });
+    return out;
+  }
+
+  function defaultTitles(prefix) {
+    var p = prefix || '肇庆市端州区';
+    return { fire: p + '建筑物火灾要素统计表', hill: p + '火灾要素统计表（山火）', traffic: p + '交通事故要素统计表', tanker: p + '槽罐车类型警情要素统计表', rescue: p + '抢险救援警情要素表' };
+  }
+
+  function spanSum(row) {
+    return row.reduce(function (a, c) { return a + (c.span || 1); }, 0);
+  }
+
+  function buildModel(id, data) {
+    var t = getType(id);
+    data = data || {};
+    var rows = t.rows.map(function (row) {
+      var cells = row.map(function (c) {
+        if (c.t) return { text: c.t, span: c.span || 1, label: true };
+        return { text: String(data[c.k] == null ? '' : data[c.k]), span: c.span || 1, label: false, key: c.k };
+      });
+      return cells;
+    });
+    var title = String(data.__title || t.docTitle);
+    return { typeId: t.id, cols: t.cols.slice(), rows: rows, title: title, fileBase: t.fileBase, font: t.font || DEFAULT_FONT };
+  }
+
+  function filledCount(id, data) {
+    var fs = fieldsOf(id), n = 0;
+    fs.forEach(function (x) { if (String((data || {})[x.k] || '').trim() !== '') n++; });
+    return { done: n, total: fs.length };
+  }
+
+  // ---------------- docx 写出 ----------------
+  var CRC_TABLE = (function () {
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(buf) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function enc(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    return new Uint8Array(Buffer.from(str, 'utf8'));
+  }
+  function zipFiles(files) {
+    var chunks = [], central = [], offset = 0;
+    files.forEach(function (fl) {
+      var nameBuf = enc(fl.name), data = fl.data, crc = crc32(data);
+      var local = new Uint8Array(30 + nameBuf.length), dv = new DataView(local.buffer);
+      dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0x0800, true);
+      dv.setUint16(8, 0, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+      dv.setUint32(14, crc, true); dv.setUint32(18, data.length, true); dv.setUint32(22, data.length, true);
+      dv.setUint16(26, nameBuf.length, true); dv.setUint16(28, 0, true);
+      local.set(nameBuf, 30);
+      chunks.push(local, data);
+      var cen = new Uint8Array(46 + nameBuf.length), cv = new DataView(cen.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true); cv.setUint16(12, 0, true); cv.setUint16(14, 0, true);
+      cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBuf.length, true); cv.setUint16(30, 0, true); cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true); cv.setUint16(36, 0, true); cv.setUint32(38, 0, true); cv.setUint32(42, offset, true);
+      cen.set(nameBuf, 46);
+      central.push(cen);
+      offset += local.length + data.length;
+    });
+    var cdSize = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(4, 0, true); ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true); ev.setUint16(20, 0, true);
+    var all = chunks.concat(central, [eocd]);
+    var total = all.reduce(function (a, b) { return a + b.length; }, 0);
+    var out = new Uint8Array(total), pos = 0;
+    all.forEach(function (c) { out.set(c, pos); pos += c.length; });
+    return out;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function rFont(n) {
+    return '<w:rFonts w:ascii="' + n + '" w:hAnsi="' + n + '" w:eastAsia="' + n + '" w:cs="' + n + '"/>';
+  }
+  function runs(text, font, sz) {
+    var lines = String(text == null ? '' : text).replace(/\r/g, '').split('\n');
+    var body = '';
+    lines.forEach(function (l, i) {
+      if (i) body += '<w:br/>';
+      body += '<w:t xml:space="preserve">' + esc(l) + '</w:t>';
+    });
+    return '<w:r><w:rPr>' + rFont(font) + '<w:sz w:val="' + sz + '"/><w:szCs w:val="' + sz + '"/>' +
+      (font === '黑体' ? '' : '') + '</w:rPr>' + body + '</w:r>';
+  }
+
+  var BORDER = '';
+  ;['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].forEach(function (k) {
+    BORDER += '<w:' + k + ' w:val="single" w:sz="4" w:space="0" w:color="auto"/>';
+  });
+
+  function buildDocumentXml(model) {
+    var cols = model.cols;
+    var ft = model.font || DEFAULT_FONT;
+    var grid = '<w:tblGrid>' + cols.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>';
+    var rowsXml = '';
+    model.rows.forEach(function (row) {
+      var idx = 0, cells = '';
+      row.forEach(function (c) {
+        var span = Math.max(1, Math.min(c.span || 1, cols.length - idx));
+        var w = 0;
+        for (var i = 0; i < span; i++) w += cols[idx + i] || 0;
+        idx += span;
+        var tcPr = '<w:tcPr><w:tcW w:w="' + w + '" w:type="dxa"/>' +
+          (span > 1 ? '<w:gridSpan w:val="' + span + '"/>' : '') +
+          '<w:vAlign w:val="center"/></w:tcPr>';
+        var jc = c.label ? 'center' : 'both';
+        var font = c.label ? ft.label : ft.value;
+        var sz = c.label ? ft.labelSz : ft.valueSz;
+        cells += '<w:tc>' + tcPr + '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="' + jc + '"/></w:pPr>' +
+          runs(c.text, font, sz) + '</w:p></w:tc>';
+      });
+      rowsXml += '<w:tr><w:trPr><w:trHeight w:val="' + ft.rowH + '" w:hRule="atLeast"/></w:trPr>' + cells + '</w:tr>';
+    });
+
+    var titleP = '<w:p><w:pPr><w:spacing w:before="0" w:after="200" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>' +
+      '<w:r><w:rPr>' + rFont('方正小标宋_GBK') + '<w:sz w:val="44"/><w:szCs w:val="44"/></w:rPr>' +
+      '<w:t xml:space="preserve">' + esc(model.title) + '</w:t></w:r></w:p>';
+
+    var tbl = '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:jc w:val="center"/>' +
+      '<w:tblBorders>' + BORDER + '</w:tblBorders><w:tblLayout w:type="fixed"/>' +
+      '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar>' +
+      '</w:tblPr>' + grid + rowsXml + '</w:tbl>';
+
+    var sect = '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' +
+      '<w:pgMar w:top="283" w:right="567" w:bottom="283" w:left="567" w:header="851" w:footer="992" w:gutter="0"/>' +
+      '<w:cols w:space="425"/><w:docGrid w:linePitch="312"/></w:sectPr>';
+
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+      'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+      titleP + tbl + '<w:p/>' + sect + '</w:body></w:document>';
+  }
+
+  var STYLES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:docDefaults><w:rPrDefault><w:rPr>' + rFont('宋体') + '<w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:rPrDefault>' +
+    '<w:pPrDefault><w:pPr><w:widowControl w:val="0"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>' +
+    '<w:pPr><w:widowControl w:val="0"/><w:jc w:val="both"/></w:pPr>' +
+    '<w:rPr><w:rFonts w:ascii="宋体" w:hAnsi="宋体" w:eastAsia="宋体" w:cs="宋体"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:style>' +
+    '</w:styles>';
+
+  var CONTENT_TYPES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>';
+
+  var RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>';
+
+  var DOC_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+
+  function toDocxBytes(model) {
+    return zipFiles([
+      { name: '[Content_Types].xml', data: enc(CONTENT_TYPES) },
+      { name: '_rels/.rels', data: enc(RELS) },
+      { name: 'word/document.xml', data: enc(buildDocumentXml(model)) },
+      { name: 'word/styles.xml', data: enc(STYLES_XML) },
+      { name: 'word/_rels/document.xml.rels', data: enc(DOC_RELS) }
+    ]);
+  }
+
+  function stamp(d) {
+    d = d || new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+  }
+  function fileName(model, d) {
+    return model.fileBase + '_' + stamp(d) + '.docx';
+  }
+  function nowText(d) {
+    d = d || new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日' + p(d.getHours()) + '时' + p(d.getMinutes()) + '分';
+  }
+
+  return {
+    TYPES: TYPES, getType: getType, fieldsOf: fieldsOf, defaultTitles: defaultTitles,
+    buildModel: buildModel, filledCount: filledCount, toDocxBytes: toDocxBytes,
+    buildDocumentXml: buildDocumentXml, fileName: fileName, nowText: nowText, spanSum: spanSum, CW: CW
+  };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var R = window.CaseReport;
+  var KEY = 'qz_case_v1';
+  // 旧版默认标题：改版后自动换成新标题，避免标题还停在“火灾”“槽罐车泄漏”
+  var LEGACY_TITLES = {
+    fire: '肇庆市端州区火灾要素统计表',
+    tanker: '肇庆市端州区槽罐车泄漏警情要素统计表'
+  };
+  var S = { type: 'fire', titles: {}, data: {} };
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, txt) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  }
+
+  // ---------- 存取 ----------
+  function load() {
+    var defs = R.defaultTitles();
+    R.TYPES.forEach(function (t) { S.data[t.id] = {}; S.titles[t.id] = defs[t.id]; });
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.data) {
+          R.TYPES.forEach(function (t) {
+            if (o.data[t.id]) S.data[t.id] = o.data[t.id];
+            if (o.titles && o.titles[t.id]) S.titles[t.id] = o.titles[t.id];
+          });
+          if (o.type && R.getType(o.type).id === o.type) S.type = o.type;
+          R.TYPES.forEach(function (t) {
+            var old = LEGACY_TITLES[t.id];
+            if (!old) return;
+            if (S.titles[t.id] === old) S.titles[t.id] = defs[t.id];
+            if (S.data[t.id] && S.data[t.id].__title === old) S.data[t.id].__title = defs[t.id];
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('本地存储不可用，本次填写不会自动保存', e);
+    }
+  }
+  var saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem(KEY, JSON.stringify({ type: S.type, titles: S.titles, data: S.data })); }
+      catch (e) { /* 忽略 */ }
+    }, 250);
+  }
+
+  function dataOf(id) {
+    if (!S.data[id]) S.data[id] = {};
+    var d = S.data[id];
+    if (!d.__title) d.__title = S.titles[id] || R.getType(id).docTitle;
+    return d;
+  }
+
+  // ---------- 顶部类型切换 ----------
+  function renderTabs() {
+    var box = $('tabs');
+    box.textContent = '';
+    R.TYPES.forEach(function (t) {
+      var b = el('button', 'tab');
+      b.type = 'button';
+      b.setAttribute('aria-selected', t.id === S.type ? 'true' : 'false');
+      b.appendChild(document.createTextNode(t.name));
+      var dot = el('i', 'dot');
+      b.appendChild(dot);
+      var d = S.data[t.id] || {};
+      var f = R.filledCount(t.id, d);
+      if (f.done > 0) b.classList.add('has');
+      b.addEventListener('click', function () { switchType(t.id); });
+      box.appendChild(b);
+    });
+  }
+
+  function switchType(id) {
+    if (id === S.type) return;
+    S.type = id;
+    save();
+    renderTabs();
+    renderForm();
+    renderPreview();
+  }
+
+  // ---------- 表单 ----------
+  function renderForm() {
+    var t = R.getType(S.type), d = dataOf(S.type), box = $('fields');
+    $('typeName').textContent = t.name;
+    box.textContent = '';
+
+    // 标题
+    var ti = el('div', 'fi wide');
+    var tl = el('div', 'fl');
+    tl.appendChild(el('span', null, '报表标题'));
+    tl.appendChild(el('span', 'n', '单位、市/县按实际改'));
+    ti.appendChild(tl);
+    var tin = el('input');
+    tin.type = 'text';
+    tin.value = d.__title || '';
+    tin.placeholder = t.docTitle;
+    tin.addEventListener('input', function () {
+      d.__title = tin.value; S.titles[S.type] = tin.value; save(); renderPreview(); renderTabs();
+    });
+    ti.appendChild(tin);
+    box.appendChild(ti);
+
+    R.fieldsOf(S.type).forEach(function (f) {
+      var wrap = el('div', 'fi' + (f.long ? ' wide' : ''));
+      var lab = el('div', 'fl');
+      lab.appendChild(el('span', null, f.label));
+      if (f.btn === 'now') {
+        var b = el('button', 'mini', '现在');
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          input.value = R.nowText();
+          d[f.k] = input.value; save(); renderPreview(); updateCount();
+          input.focus();
+        });
+        lab.appendChild(b);
+      }
+      wrap.appendChild(lab);
+
+      var input;
+      if (f.long) {
+        input = el('textarea');
+        input.rows = 2;
+        input.addEventListener('input', function () {
+          d[f.k] = input.value; save(); renderPreview(); updateCount(); autoGrow(input);
+        });
+      } else {
+        input = el('input');
+        input.type = 'text';
+        input.addEventListener('input', function () {
+          d[f.k] = input.value; save(); renderPreview(); updateCount();
+        });
+        input.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            var all = box.querySelectorAll('input,textarea');
+            for (var i = 0; i < all.length; i++) if (all[i] === input) { if (all[i + 1]) all[i + 1].focus(); break; }
+          }
+        });
+      }
+      input.value = d[f.k] || '';
+      input.placeholder = f.ph || '';
+      wrap.appendChild(input);
+      box.appendChild(wrap);
+      if (f.long) setTimeout(function () { autoGrow(input); }, 0);
+    });
+    updateCount();
+  }
+
+  function autoGrow(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(58, ta.scrollHeight + 2) + 'px';
+  }
+
+  function updateCount() {
+    var f = R.filledCount(S.type, dataOf(S.type));
+    var c = $('cnt');
+    c.textContent = '';
+    c.appendChild(document.createTextNode('已填 '));
+    var b = el('b', null, String(f.done));
+    c.appendChild(b);
+    c.appendChild(document.createTextNode(' / ' + f.total + ' 项'));
+  }
+
+  // ---------- 预览 ----------
+  function renderPreview() {
+    var model = R.buildModel(S.type, dataOf(S.type));
+    var paper = $('paper');
+    paper.textContent = '';
+    var h = el('div', 'ptitle', model.title || R.getType(S.type).docTitle);
+    paper.appendChild(h);
+
+    var table = el('table', (model.font && model.font.valueSz >= 32) ? 'rep sz3' : 'rep');
+    var cg = document.createElement('colgroup');
+    var total = model.cols.reduce(function (a, b) { return a + b; }, 0);
+    model.cols.forEach(function (w) {
+      var c = document.createElement('col');
+      c.style.width = (w / total * 100).toFixed(3) + '%';
+      cg.appendChild(c);
+    });
+    table.appendChild(cg);
+    var tb = document.createElement('tbody');
+    model.rows.forEach(function (row) {
+      var tr = document.createElement('tr');
+      row.forEach(function (c) {
+        var td = document.createElement('td');
+        if (c.span > 1) td.colSpan = c.span;
+        td.textContent = c.text;
+        if (c.label) td.className = 'lb';
+        else { td.className = 'v' + (c.text ? '' : ' empty'); }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    paper.appendChild(table);
+  }
+
+  // ---------- 导出 ----------
+  function download() {
+    var model = R.buildModel(S.type, dataOf(S.type));
+    var bytes = R.toDocxBytes(model);
+    var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = R.fileName(model);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('已导出 ' + R.fileName(model));
+  }
+
+  function tableHtml() {
+    var model = R.buildModel(S.type, dataOf(S.type));
+    var ft = model.font || { label: '黑体', labelSz: 21, value: '宋体', valueSz: 21 };
+    var vs = ft.valueSz / 2, ls = ft.labelSz / 2;
+    var total = model.cols.reduce(function (a, b) { return a + b; }, 0);
+    var s = '<div style="font-family:' + ft.value + ';font-size:' + vs + 'pt">' +
+      '<p style="text-align:center;font-family:方正小标宋_GBK,宋体;font-size:22pt;margin:0 0 6pt 0">' +
+      escH(model.title) + '</p>' +
+      '<table style="border-collapse:collapse;width:100%;table-layout:fixed;font-family:' + ft.value + ';font-size:' + vs + 'pt">' +
+      '<colgroup>' + model.cols.map(function (w) {
+        return '<col style="width:' + (w / total * 100).toFixed(3) + '%">';
+      }).join('') + '</colgroup>';
+    model.rows.forEach(function (row) {
+      s += '<tr>';
+      row.forEach(function (c) {
+        s += '<td colspan="' + c.span + '" style="border:1pt solid #000;padding:2pt 4pt;vertical-align:middle;' +
+          'text-align:' + (c.label ? 'center' : 'left') + ';font-family:' + (c.label ? ft.label : ft.value) +
+          ';font-size:' + (c.label ? ls : vs) + 'pt">' +
+          escH(c.text).replace(/\n/g, '<br>') + '</td>';
+      });
+      s += '</tr>';
+    });
+    return s + '</table></div>';
+  }
+  function plainText() {
+    var model = R.buildModel(S.type, dataOf(S.type));
+    return model.title + '\n' + model.rows.map(function (row) {
+      return row.map(function (c) { return c.text; }).join('\t');
+    }).join('\n');
+  }
+  function escH(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function copyTable() {
+    var html = tableHtml(), text = plainText();
+    function fallback() {
+      var box = el('div');
+      box.style.cssText = 'position:fixed;left:-9999px;top:0';
+      box.innerHTML = html;
+      document.body.appendChild(box);
+      var rng = document.createRange();
+      rng.selectNodeContents(box);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(rng);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      sel.removeAllRanges();
+      document.body.removeChild(box);
+      toast(ok ? '已复制表格，可直接粘贴到 Word' : '复制失败，请改用“导出 Word”');
+    }
+    if (navigator.clipboard && window.ClipboardItem) {
+      try {
+        navigator.clipboard.write([new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        })]).then(function () { toast('已复制表格，可直接粘贴到 Word'); }, fallback);
+      } catch (e) { fallback(); }
+    } else fallback();
+  }
+
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._tm);
+    t._tm = setTimeout(function () { t.classList.remove('on'); }, 2200);
+  }
+
+  function clearAll() {
+    if (!window.confirm('确定清空「' + R.getType(S.type).name + '」当前填写的内容？')) return;
+    S.data[S.type] = { __title: S.titles[S.type] };
+    save();
+    renderForm(); renderPreview(); renderTabs();
+    toast('已清空');
+  }
+
+  // ---------- 启动 ----------
+  load();
+  renderTabs();
+  renderForm();
+  renderPreview();
+
+  $('btnExport').addEventListener('click', download);
+  $('btnCopy').addEventListener('click', copyTable);
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+  $('btnClear').addEventListener('click', clearAll);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 's') { e.preventDefault(); download(); }
+  });
+})();
+
+</script>
+</body>
+</html>
