@@ -67,6 +67,14 @@ button{font:inherit;cursor:pointer;border-radius:3px;transition:background .15s,
 .phead .t{font-weight:600;font-size:14px}
 .phead .cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .phead .cnt b{color:var(--navy);font-weight:600}
+.phead-r{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.phead-r .mini{margin-left:0}
+.parse-ta{
+  width:100%;min-height:150px;max-height:46vh;padding:10px;border:1px solid var(--line);
+  border-radius:6px;font:inherit;font-size:14px;line-height:1.6;color:var(--ink);
+  background:#fcfdfe;outline:none;resize:vertical;
+}
+.parse-ta:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(23,69,111,.08);background:#fff}
 
 .fields{padding:12px 14px 18px;display:grid;grid-template-columns:1fr;gap:10px}
 .fi.wide{grid-column:1/-1}
@@ -125,6 +133,12 @@ table.rep td.v{text-align:justify;text-align-last:left}
 table.rep td.empty::after{content:"";display:inline-block}
 .tip{font-size:12px;color:var(--muted);margin:10px 2px 0}
 
+.paper.tall{aspect-ratio:auto;height:auto}   /* 内容超出一页时按实际高度显示，不裁字 */
+
+/* 三号字表格（建筑物火灾，对应模板 16pt 正文）：屏幕上按比例放大，别缩成小字 */
+table.rep.sz3{font-size:1.04vw}
+table.rep.sz3 td{height:2.1em}
+
 /* ---------- 移动端 ---------- */
 @media (max-width:1080px){
   .wrap{grid-template-columns:minmax(0,1fr)}
@@ -132,22 +146,36 @@ table.rep td.empty::after{content:"";display:inline-block}
   table.rep{font-size:1.35vw}
 }
 @media (max-width:640px){
-  .bar{padding:10px 14px;flex-wrap:wrap}
-  .acts{width:100%;justify-content:flex-start}
-  .acts button{flex:1 1 auto;padding:9px 10px}
+  .bar{padding:10px 14px;flex-wrap:wrap;position:sticky;top:0;z-index:30;box-shadow:0 2px 10px rgba(8,24,40,.18)}
+  .brand p{display:none}
+  .acts{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .acts button{padding:11px 4px;font-size:13.5px;min-height:44px;white-space:nowrap}
   .tabs{padding:10px 14px 0}
   .wrap{padding:10px 14px 22px}
-  .paperwrap{padding:8px;overflow-x:auto}
-  .paper{min-width:560px}
-  .ptitle{font-size:16px}
-  table.rep{font-size:10px}
+  .paperwrap{padding:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* 手机上改成自然高度：A4 固定比例会把表格压扁看不清 */
+  .paper{min-width:0;width:100%;aspect-ratio:auto;padding:12px 10px;overflow:visible}
+  .paper.wide{min-width:790px}
+  .ptitle{font-size:15.5px;margin-bottom:8px}
+  table.rep,table.rep.sz3{font-size:11px;line-height:1.4}
+  table.rep td,table.rep.sz3 td{height:auto;padding:4px 2px}
+  .fi input,.fi textarea{font-size:16px}          /* iOS 聚焦不放大 */
+  .fi input{padding:10px;min-height:44px}
+  .fi textarea{min-height:76px}
+  .mini{padding:6px 12px;min-height:36px;font-size:13px}
+  .tab{padding:9px 13px;min-height:40px}
+  .tb-hint{display:block;font-size:12px;color:var(--muted);margin:8px 2px 0}
+  /* 手机上预览贴在顶部显示，填完直接看表 */
+  .pvh span{font-size:11.5px}
 }
+
+  table.rep.wide{min-width:760px}
 
 /* ---------- 打印：只出表 ---------- */
 @media print{
   @page{size:A4 landscape;margin:0}
   body{background:#fff}
-  .bar,.tabs,.panel,.pvh,.tip{display:none!important}
+  .bar,.tabs,.panel,.pvh,.tip,.tb-hint,.mask,.sheet{display:none!important}
   .wrap{display:block;padding:0;max-width:none}
   .paperwrap{padding:0;border:0;background:#fff}
   .paper{
@@ -161,6 +189,28 @@ table.rep td.empty::after{content:"";display:inline-block}
 
 /* 三号字表格（建筑物火灾，对应模板 16pt 正文） */
 @media print{ table.rep.sz3{font-size:16pt} }
+
+/* ---------- 底部操作面板（手机导出兜底） ---------- */
+.mask{position:fixed;inset:0;background:rgba(10,20,28,.45);opacity:0;transition:opacity .18s;z-index:60}
+.mask.on{opacity:1}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:61;background:#fff;
+  border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));
+  transform:translateY(104%);transition:transform .22s ease;
+  box-shadow:0 -6px 24px rgba(13,51,72,.2);max-height:80vh;overflow:auto;
+  max-width:680px;margin:0 auto;
+}
+.sheet.on{transform:translateY(0)}
+.sheet-t{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--navy)}
+.sheet-p{margin:0 0 14px;font-size:13.5px;line-height:1.65;color:#33465a;white-space:pre-wrap}
+.sheet-acts{display:flex;flex-direction:column;gap:8px}
+.sheet-acts button{
+  height:46px;border-radius:8px;border:1px solid var(--line);background:#f6f9fb;
+  font-family:inherit;font-size:15px;color:var(--navy);cursor:pointer;
+}
+.sheet-acts button.main{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.sheet-acts button.mute{background:#fff;color:var(--muted)}
+.tb-hint{display:none}
 
 #toast{
   position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);
@@ -197,7 +247,10 @@ table.rep td.empty::after{content:"";display:inline-block}
   <section class="panel">
     <div class="phead">
       <span class="t"><span id="typeName">火灾</span> · 要素填写</span>
-      <span class="cnt" id="cnt"></span>
+      <span class="phead-r">
+        <button id="btnParse" class="mini" type="button">智能识别</button>
+        <span class="cnt" id="cnt"></span>
+      </span>
     </div>
     <div class="fields" id="fields"></div>
   </section>
@@ -207,11 +260,32 @@ table.rep td.empty::after{content:"";display:inline-block}
       <span>预览 · 与导出 Word 完全一致（A4 横向）</span>
     </div>
     <div class="paperwrap"><div class="paper" id="paper"></div></div>
+    <p class="tb-hint">手机上为放大预览，导出仍是标准 A4 横向；表格较宽时可左右滑动</p>
     <p class="tip">导出的 .docx 为 A4 横向单页，版式与支队模板一致，可直接上报或再编辑。</p>
   </section>
 </main>
 
 <div id="toast"></div>
+<div id="parseDemo" hidden>终报：
+【肇庆市消防救援支队】增援：接警时间：2026-12-08 23:43:11；报警号码：13189355886；灾情地址：端州区-端州区睦岗街道(玑东路)动力厂背后有厂房起火；
+伤亡情况：无人员伤亡
+力量情况：端州路站4车22人，带队干部曹世良、陈剑琦
+锦河路站4车18人带队干部梁丰、刘洪强
+城西专职队2车9人带队干部
+特勤站7车26人带队干部张磊、陈杰
+燃烧物质：磷酸铁锂电池（1534块）、纸箱
+燃烧面积：厂房面积5300平方米、建筑结构：钢架、起火面积60平方米
+毗邻情况：北面厂房、南面盛恒通汽修厂、西面肇庆动力金属股份有限公司端州分公司、东圆通速递睦岗公司
+处置情况：11：50锦河路站到场
+12:04城西专职队增援到场
+12:07端州路站增援到场
+12:10特勤站增援到场
+12:12大队全勤指挥部到场，带队干部陈恒贤政治委员、洪裕旺副大队长
+端州大队到场出3支65水枪、1支40水枪
+12:21火势得到控制
+12:26明火已扑灭
+联动单位：110、医疗、应急
+气象情况：小雨</div>
 
 <script>
 /* 警情要素统计 核心：类型定义 → 表格模型 → docx 字节。Node 与浏览器共用同一份。 */
@@ -715,6 +789,9 @@ table.rep td.empty::after{content:"";display:inline-block}
     paper.appendChild(h);
 
     var table = el('table', (model.font && model.font.valueSz >= 32) ? 'rep sz3' : 'rep');
+    var wide = model.cols.length > 7;
+    if (wide) table.className += ' wide';
+    paper.className = wide ? 'paper wide' : 'paper';
     var cg = document.createElement('colgroup');
     var total = model.cols.reduce(function (a, b) { return a + b; }, 0);
     model.cols.forEach(function (w) {
@@ -738,22 +815,122 @@ table.rep td.empty::after{content:"";display:inline-block}
     });
     table.appendChild(tb);
     paper.appendChild(table);
+
+    // 内容比 A4 一页还高时，让纸张跟着长高，别把字裁掉
+    paper.classList.remove('tall');
+    requestAnimationFrame(function () {
+      var cs = getComputedStyle(paper);
+      var pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      if (table.offsetHeight + pad > paper.clientHeight + 1) paper.classList.add('tall');
+    });
   }
 
   // ---------- 导出 ----------
+  /* 手机 / 微信 环境判断 */
+  var IS_TOUCH = (function () {
+    try {
+      if (/Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent)) return true;
+      return navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820;
+    } catch (e) { return false; }
+  })();
+  var IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent);
+
+  /* 底部操作面板 */
+  var sheetMask = null;
+  function closeSheet() {
+    if (!sheetMask) return;
+    var m = sheetMask, p = m.nextSibling;
+    sheetMask = null;
+    m.classList.remove('on');
+    if (p && p.classList) p.classList.remove('on');
+    setTimeout(function () {
+      if (m.parentNode) m.parentNode.removeChild(m);
+      if (p && p.parentNode) p.parentNode.removeChild(p);
+    }, 240);
+  }
+  function sheet(opt) {
+    closeSheet();
+    var mask = el('div', 'mask');
+    var panel = el('div', 'sheet');
+    panel.appendChild(el('h3', 'sheet-t', opt.title || '提示'));
+    if (opt.text) panel.appendChild(el('p', 'sheet-p', opt.text));
+    var acts = el('div', 'sheet-acts');
+    (opt.actions || []).forEach(function (a) {
+      var b = el('button', a.kind || '', a.label);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        closeSheet();
+        if (a.onClick) setTimeout(a.onClick, 80);
+      });
+      acts.appendChild(b);
+    });
+    var close = el('button', 'mute', '关闭');
+    close.type = 'button';
+    close.addEventListener('click', closeSheet);
+    acts.appendChild(close);
+    panel.appendChild(acts);
+    mask.addEventListener('click', closeSheet);
+    document.body.appendChild(mask);
+    document.body.appendChild(panel);
+    sheetMask = mask;
+    requestAnimationFrame(function () { mask.classList.add('on'); panel.classList.add('on'); });
+  }
+
+  function saveBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    a.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      if (a.parentNode) a.parentNode.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 4000);
+  }
+
+  /* 手机优先走系统分享：可“存储到文件”或直接发微信，比下载稳 */
+  function shareFile(blob, name) {
+    try {
+      if (!navigator.canShare || typeof File !== 'function') return false;
+      var file = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+      if (!navigator.canShare({ files: [file] })) return false;
+      navigator.share({ files: [file], title: name }).then(function () {
+        toast('已保存 / 已发出');
+      }, function (err) {
+        if (err && err.name === 'AbortError') return;
+        saveBlob(blob, name);
+        toast('已改用浏览器下载');
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
   function download() {
     var model = R.buildModel(S.type, dataOf(S.type));
     var bytes = R.toDocxBytes(model);
     var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = R.fileName(model);
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    toast('已导出 ' + R.fileName(model));
+    var name = R.fileName(model);
+
+    if (IS_TOUCH && !IN_WECHAT && shareFile(blob, name)) return;
+    saveBlob(blob, name);
+
+    if (IN_WECHAT) {
+      sheet({
+        title: '微信里下载不了 Word',
+        text: '微信内置浏览器会拦截文件下载。任选一种方式：\n' +
+          '1）点右上角「···」→「在浏览器打开」，再点一次「导出 Word」；\n' +
+          '2）先复制表格内容，直接粘贴到微信对话框或 WPS。',
+        actions: [
+          { label: '复制表格内容（推荐）', kind: 'main', onClick: copyTable },
+          { label: '已在浏览器打开，去导出', kind: 'mute', onClick: function () { toast('再点一次「导出 Word」即可'); } }
+        ]
+      });
+      return;
+    }
+    toast(IS_TOUCH ? '已生成文件，没看到请到通知栏或「文件」里查' : '已导出 ' + name);
   }
 
   function tableHtml() {
@@ -792,30 +969,236 @@ table.rep td.empty::after{content:"";display:inline-block}
 
   function copyTable() {
     var html = tableHtml(), text = plainText();
-    function fallback() {
-      var box = el('div');
-      box.style.cssText = 'position:fixed;left:-9999px;top:0';
-      box.innerHTML = html;
-      document.body.appendChild(box);
-      var rng = document.createRange();
-      rng.selectNodeContents(box);
-      var sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(rng);
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      sel.removeAllRanges();
-      document.body.removeChild(box);
-      toast(ok ? '已复制表格，可直接粘贴到 Word' : '复制失败，请改用“导出 Word”');
+    function done() { toast('已复制，可粘贴到 Word / 微信 / WPS'); }
+    function fail() {
+      sheet({
+        title: '复制没成功',
+        text: '换个方式：点「导出 Word」保存成文件，或在电脑浏览器打开后复制表格。',
+        actions: [{ label: '导出 Word', kind: 'main', onClick: download }]
+      });
     }
-    if (navigator.clipboard && window.ClipboardItem) {
+    // 桌面：写富文本，保留表格格式
+    if (!IS_TOUCH && navigator.clipboard && window.ClipboardItem) {
       try {
         navigator.clipboard.write([new ClipboardItem({
           'text/html': new Blob([html], { type: 'text/html' }),
           'text/plain': new Blob([text], { type: 'text/plain' })
-        })]).then(function () { toast('已复制表格，可直接粘贴到 Word'); }, fallback);
-      } catch (e) { fallback(); }
-    } else fallback();
+        })]).then(done, copyText);
+        return;
+      } catch (e) { /* 继续走纯文本 */ }
+    }
+    copyText();
+
+    // 手机：只写纯文本，不碰 contentEditable，避免弹输入法
+    function copyText() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, legacyCopy);
+        return;
+      }
+      legacyCopy();
+    }
+    // 兜底：只读输入框选中复制（readonly 不会唤起键盘）
+    function legacyCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.readOnly = true;
+      ta.setAttribute('inputmode', 'none');
+      ta.setAttribute('aria-hidden', 'true');
+      ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;z-index:-1';
+      document.body.appendChild(ta);
+      var ok = false;
+      try {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        ok = document.execCommand('copy');
+      } catch (e) { ok = false; }
+      try { ta.blur(); } catch (e) {}
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      if (ok) done(); else fail();
+    }
+  }
+
+  /* ---------------- 智能识别：把通报原文拆成各栏 ---------------- */
+  var PARSE_KEYS = ['接警时间', '报警时间', '报警号码', '灾情地址', '警情地址', '事故地址',
+    '被困、伤亡情况', '伤亡情况', '力量情况', '参战力量', '燃烧物质', '燃烧面积', '建筑结构', '建筑面积',
+    '起火面积', '过火面积', '毗邻情况', '周边情况', '处置情况', '联动单位', '联动情况',
+    '气象情况', '现场气象', '水源情况', '供水联系人', '现场指挥员', '其他参战力量情况（支队）',
+    '其他参战力量情况', '力量部署', '消防力量主要任务', '车辆类型', '现场情况', '火线长度',
+    '火场经纬度', '直升机出动情况', '火场植被'];
+  var KEY_ALT = PARSE_KEYS.slice().sort(function (a, b) { return b.length - a.length; }).join('|');
+  var KEY_HEAD = new RegExp('(' + KEY_ALT + ')\\s*(?=[：:])', 'g');
+  var KEY_BREAK = new RegExp('[；;]\\s*(?=(?:' + KEY_ALT + ')\\s*[：:])', 'g');
+
+  function guessType(s) {
+    if (/山火|火线|森林|植被|直升机/.test(s)) return 'hill';
+    if (/槽罐|危化品|泄漏|罐体/.test(s)) return 'tanker';
+    if (/追尾|相撞|车祸|交通事故|肇事|车牌|半挂/.test(s)) return 'traffic';
+    if (/坍塌|埋压|水域|抢险救援|坠井|电梯困人/.test(s)) return 'rescue';
+    return 'fire';
+  }
+
+  function parseReport(text) {
+    var s = String(text || '')
+      .replace(/\r/g, '')
+      .replace(/\u3000/g, ' ')
+      .replace(/[【】]/g, ' ')
+      .replace(/^\s*[^\n：:]{0,12}(终报|初报|续报)\s*[：:]\s*/, '');
+
+    s = s.replace(KEY_BREAK, '\n').replace(KEY_HEAD, '\n$1');
+
+    var sec = {}, last = '', order = [];
+    s.split('\n').forEach(function (ln) {
+      var t = ln.replace(/^\s+|\s+$/g, '');
+      if (!t) return;
+      var m = t.match(/^([^：:]{2,20})\s*[：:]\s*([\s\S]*)$/);
+      if (m && PARSE_KEYS.indexOf(m[1]) >= 0) {
+        last = m[1];
+        if (order.indexOf(last) < 0) order.push(last);
+        sec[last] = sec[last] ? sec[last] + '\n' + m[2] : m[2];
+      } else if (last) {
+        sec[last] = sec[last] ? sec[last] + '\n' + t : t;
+      }
+    });
+
+    function clean(v) {
+      return String(v || '').replace(/^[；;、,，\s]+/, '').replace(/[；;、,，\s]+$/, '').trim();
+    }
+    function g() {
+      for (var i = 0; i < arguments.length; i++) if (sec[arguments[i]]) return clean(sec[arguments[i]]);
+      return '';
+    }
+
+    var type = guessType(s);
+    var out = {};
+    out.cas = g('伤亡情况', '被困、伤亡情况');
+    out.water = g('水源情况');
+    out.waterContact = g('供水联系人');
+    out.handle = g('处置情况').replace(/(\d{1,2})\s*[：:]\s*(\d{2})(?!\d)/g, '$1时$2分');
+    out.joint = g('联动单位', '联动情况');
+    out.weather = g('气象情况', '现场气象');
+
+    if (type === 'fire') {
+      // 通报里常见“厂房面积5300平方米、建筑结构：钢架、起火面积60平方米”这种一行多要素
+      var mStruct = s.match(/建筑结构\s*[：:]\s*([^\n、，,；;]+)/);
+      var mFire = s.match(/起火面积\s*[：:]?\s*约?\s*([0-9.]+\s*(?:平方米|平方|㎡|m²|m2)?)/);
+      var areaB = g('燃烧面积', '建筑面积');
+      var burned = g('起火面积', '过火面积');
+      if (mStruct) out.building = '建筑结构：' + mStruct[1].trim();
+      if (areaB) out.buildingArea = clean(areaB.split(/[、，,；;]/)[0]);
+      if (mFire && mFire[1]) out.burnedArea = '过火面积约' + mFire[1].trim();
+      else if (burned) out.burnedArea = /过火面积/.test(burned) ? burned : '过火面积约' + burned.replace(/^约/, '');
+      out.burning = g('燃烧物质');
+      out.around = g('毗邻情况', '周边情况');
+      var pow = g('力量情况', '参战力量', '力量部署');
+      var guns = (out.handle.match(/[^\n；;]*水枪[^\n；;]*/g) || []).join('；');
+      out.deploy = [pow, guns].filter(Boolean).join('；');
+    } else {
+      out.around = g('毗邻情况', '周边情况');
+      out.deploy = g('力量部署', '力量情况', '参战力量');
+      out.burning = g('燃烧物质');
+      var b2 = g('起火面积', '过火面积');
+      if (b2) out.burnedArea = b2;
+      if (type === 'hill') {
+        out.lng = g('火场经纬度');
+        out.fireline = g('火线长度');
+        out.commander = g('现场指挥员');
+        out.others = g('其他参战力量情况（支队）', '其他参战力量情况');
+        out.task = g('消防力量主要任务');
+        out.heli = g('直升机出动情况');
+        out.plant = g('火场植被');
+      }
+      if (type === 'traffic' || type === 'tanker') {
+        out.vtype = g('车辆类型');
+        out.plate = g('车牌及核载人数', '车牌及核载');
+        out.scene = g('现场情况');
+      }
+    }
+
+    var addr = g('灾情地址', '警情地址', '事故地址');
+    var title = '';
+    var dm = addr.match(/([\u4e00-\u9fa5]{2,5}(?:区|县|市))/);
+    if (dm) {
+      var pre = /^肇庆市/.test(dm[1]) ? dm[1] : '肇庆市' + dm[1];
+      title = pre + R.getType(type).docTitle;
+    }
+
+    var n = 0;
+    Object.keys(out).forEach(function (k) { if (out[k]) n++; });
+    return { type: type, fields: out, title: title, count: n, keys: order };
+  }
+
+  function applyParsed(res) {
+    var t = res.type, d;
+    S.type = t;
+    d = dataOf(t);
+    Object.keys(res.fields).forEach(function (k) {
+      if (res.fields[k]) d[k] = res.fields[k];
+    });
+    if (res.title) { d.__title = res.title; S.titles[t] = res.title; }
+    save();
+    renderTabs();
+    renderForm();
+    renderPreview();
+  }
+
+  function openParse() {
+    closeSheet();
+    var mask = el('div', 'mask');
+    var panel = el('div', 'sheet');
+    panel.appendChild(el('h3', 'sheet-t', '智能识别 · 粘贴通报原文'));
+    panel.appendChild(el('p', 'sheet-p',
+      '把微信、短信里收到的警情通报整段粘进来，会自动认出伤亡、燃烧物质、建筑结构、处置时间等，填到对应栏里；识别不出的地方留着手动改。'));
+    var ta = el('textarea', 'parse-ta');
+    ta.placeholder = '例：\n终报：\n【肇庆市消防救援支队】……\n灾情地址：端州区-睦岗街道动力厂背后有厂房起火\n伤亡情况：无人员伤亡\n力量情况：……\n燃烧物质：……\n处置情况：11：50锦河路站到场 ……';
+    ta.setAttribute('aria-label', '通报原文');
+    panel.appendChild(ta);
+
+    var acts = el('div', 'sheet-acts');
+    var ok = el('button', 'main', '识别并填入');
+    ok.type = 'button';
+    ok.addEventListener('click', function () {
+      var src = ta.value || '';
+      if (!src.trim()) { toast('先把通报内容粘进来'); return; }
+      var res = parseReport(src);
+      if (!res.count) {
+        toast('没认出内容，请确认带有「伤亡情况：」「处置情况：」这类标题');
+        return;
+      }
+      var cur = dataOf(res.type), had = 0;
+      Object.keys(res.fields).forEach(function (k) {
+        if (res.fields[k] && String(cur[k] || '').trim()) had++;
+      });
+      if (had && !window.confirm('这张表已经填了 ' + had + ' 项，识别结果会覆盖同名栏目，继续？')) return;
+      closeSheet();
+      applyParsed(res);
+      var names = [];
+      res.keys.forEach(function (k) {
+        if (/伤亡|力量|燃烧|建筑|起火|过火|毗邻|周边|处置|联动|气象|水源|供水/.test(k)) names.push(k);
+      });
+      toast('已识别 ' + res.count + ' 项，填到「' + R.getType(res.type).name + '」表');
+    });
+    acts.appendChild(ok);
+
+    var demo = el('button', 'mute', '粘贴示例试试');
+    demo.type = 'button';
+    demo.addEventListener('click', function () {
+      ta.value = document.getElementById('parseDemo').textContent;
+      ta.focus();
+    });
+    acts.appendChild(demo);
+
+    var cancel = el('button', 'mute', '关闭');
+    cancel.type = 'button';
+    cancel.addEventListener('click', closeSheet);
+    acts.appendChild(cancel);
+
+    panel.appendChild(acts);
+    mask.addEventListener('click', closeSheet);
+    document.body.appendChild(mask);
+    document.body.appendChild(panel);
+    sheetMask = mask;
+    requestAnimationFrame(function () { mask.classList.add('on'); panel.classList.add('on'); });
   }
 
   function toast(msg) {
@@ -841,6 +1224,7 @@ table.rep td.empty::after{content:"";display:inline-block}
   renderPreview();
 
   $('btnExport').addEventListener('click', download);
+  $('btnParse').addEventListener('click', openParse);
   $('btnCopy').addEventListener('click', copyTable);
   $('btnPrint').addEventListener('click', function () { window.print(); });
   $('btnClear').addEventListener('click', clearAll);
